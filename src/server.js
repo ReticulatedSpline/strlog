@@ -147,8 +147,20 @@ function routeAllTopics(req, res, host) {
 	formatHyperlinkList(page_data, fn);
 }
 
+function sendReadError(err, res) {
+	logConsole('error: reading file ' + err);
+	if (err.code === 'ENOENT' || err.code === 'ENOTDIR') {
+		return sendContent('Not Found', TXT_MIME, res, 404);
+	}
+	sendContent('Internal Server Error', TXT_MIME, res, 500);
+}
+
 function routeSpecificPost(req, res, host) {
-	getAllPostsByDate((files) => {
+	getAllPostsByDate((err, files) => {
+		if (err) {
+			return sendReadError(err, res);
+		}
+
 		// check for matching post
 		let post_index = 0;
 		let found = false;
@@ -198,6 +210,9 @@ function routeSpecificPost(req, res, host) {
 		let fn = (page) => {sendContent(page, HTML_MIME, res)};
 		page_data.html = HTML_TEMPLATE;
 		fs.readFile(markdown_path, 'utf8', (err, markdown) => {
+			if (err) {
+				return sendReadError(err, res);
+			}
 			page_data.markdown = markdown;
 			formatPost(page_data, fn);
 		})
@@ -254,8 +269,7 @@ function routeAbout(req, res, host) {
 	logConsole('request: about page', req);
 	fs.readFile(path.join(APP_ROOT, 'posts/about/post.md'), 'utf8', (err, markdown) => {
 		if (err) {
-			logConsole('error: about page ' + error, req);
-			return;
+			return sendReadError(err, res);
 		}
 
 		let metadata_path = path.join(APP_ROOT, 'posts/about/metadata.json');
@@ -288,6 +302,9 @@ function routeRand(req, res, host) {
 
 function routeResource(uri, mimetype, res) {
 	fs.readFile(uri, (err, data) => {
+		if (err) {
+			return sendReadError(err, res);
+		}
 		sendContent(data, mimetype, res);
 	})
 }

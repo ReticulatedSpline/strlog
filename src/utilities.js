@@ -37,7 +37,7 @@ function getMetadataFiles(dir, files_) {
 function getAllPostsByDate(fn) {
 	fs.readdir(path.join(APP_ROOT, 'posts'), (err, files) => {
 		if (err) {
-			logConsole('error: post list ' + err);
+			fn(err);
 		}
 		else {
 			// natural sort file names (should be ISO dates!)
@@ -49,7 +49,7 @@ function getAllPostsByDate(fn) {
 			})
 			// drop hidden dir names, alphabetic dir names
 			files = files.filter(item=> !/^[A-z\.].*/.test(item));
-			fn(files);
+			fn(null, files);
 		}
 	})
 }
